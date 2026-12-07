@@ -86,13 +86,8 @@ const isMobile = ref(false)
 const updateIsMobile = () => {
   isMobile.value = isMobileViewport()
 }
-onMounted(() => {
-  updateIsMobile()
-  window.addEventListener('resize', updateIsMobile, { passive: true })
-})
-onUnmounted(() => {
-  if (typeof window !== 'undefined') window.removeEventListener('resize', updateIsMobile)
-})
+onMounted(updateIsMobile)
+useWindowEvent('resize', updateIsMobile, { passive: true })
 const isMobileSidebarOpen = computed(() => props.open === true && isMobile.value)
 useBodyScrollLock(isMobileSidebarOpen)
 
