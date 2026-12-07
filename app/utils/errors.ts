@@ -37,3 +37,12 @@ export async function withErrorSnackbar<T>(fallback: string, action: () => Promi
     return undefined
   }
 }
+
+/** `withErrorSnackbar` for actions without a result: resolves to whether the action succeeded. */
+export async function tryAction(fallback: string, action: () => Promise<unknown>): Promise<boolean> {
+  const ok = await withErrorSnackbar(fallback, async () => {
+    await action()
+    return true
+  })
+  return ok ?? false
+}

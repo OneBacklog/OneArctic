@@ -43,10 +43,9 @@ export const useNoteAttachments = () => {
   }
 
   const deleteAttachment = async (noteId: string, attId: string) => {
-    const ok = await withErrorSnackbar('Failed to Delete Attachment', async () => {
-      await apiFetch(attachmentUrl(noteId, attId), { method: 'DELETE' })
-      return true
-    })
+    const ok = await tryAction('Failed to Delete Attachment', () =>
+      apiFetch(attachmentUrl(noteId, attId), { method: 'DELETE' })
+    )
     if (!ok) return false
     updateLoadedNote(noteId, (note) => ({ ...note, attachments: note.attachments.filter((a) => a.id !== attId) }))
     return true
@@ -66,10 +65,9 @@ export const useNoteAttachments = () => {
   }
 
   const reorderAttachments = async (noteId: string, ids: string[]) => {
-    const ok = await withErrorSnackbar('Reorder Failed', async () => {
-      await apiFetch(`${attachmentsUrl(noteId)}/reorder`, { method: 'PUT', body: { ids } })
-      return true
-    })
+    const ok = await tryAction('Reorder Failed', () =>
+      apiFetch(`${attachmentsUrl(noteId)}/reorder`, { method: 'PUT', body: { ids } })
+    )
     if (!ok) return false
     updateLoadedNote(noteId, (note) => {
       const byId = new Map(note.attachments.map((a) => [a.id, a]))

@@ -43,10 +43,9 @@ export const useNoteMutations = () => {
     successMessage: string,
     errorMessage: string,
   ) => {
-    const ok = await withErrorSnackbar(errorMessage, async () => {
-      await runLocal(`note.updated:${id}`, () => apiFetch(noteUrl(id), { method: 'PUT', body: patch }))
-      return true
-    })
+    const ok = await tryAction(errorMessage, () =>
+      runLocal(`note.updated:${id}`, () => apiFetch(noteUrl(id), { method: 'PUT', body: patch }))
+    )
     if (!ok) return false
     removeLoadedNote(id)
     snackbar.show(successMessage)
@@ -59,10 +58,9 @@ export const useNoteMutations = () => {
   const unarchiveNote = (id: string) => setNoteStatus(id, { isArchived: false }, 'Note Unarchived', 'Failed to Unarchive Note')
 
   const deleteNote = async (id: string) => {
-    const ok = await withErrorSnackbar('Failed to Delete Note', async () => {
-      await runLocal(`note.deleted:${id}`, () => apiFetch(noteUrl(id), { method: 'DELETE' }))
-      return true
-    })
+    const ok = await tryAction('Failed to Delete Note', () =>
+      runLocal(`note.deleted:${id}`, () => apiFetch(noteUrl(id), { method: 'DELETE' }))
+    )
     if (!ok) return false
     removeLoadedNote(id)
     snackbar.show('Note Permanently Deleted')
@@ -70,10 +68,7 @@ export const useNoteMutations = () => {
   }
 
   const emptyTrash = async () => {
-    const ok = await withErrorSnackbar('Failed to Empty Trash', async () => {
-      await apiFetch('/api/notes/trash', { method: 'DELETE' })
-      return true
-    })
+    const ok = await tryAction('Failed to Empty Trash', () => apiFetch('/api/notes/trash', { method: 'DELETE' }))
     if (!ok) return false
     notes.value = notes.value.filter((n) => !n.isTrashed)
     snackbar.show('All Trash Permanently Deleted')

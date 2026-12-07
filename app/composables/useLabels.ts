@@ -64,10 +64,9 @@ export const useLabels = (options: { realtime?: boolean } = {}) => {
   }
 
   const deleteLabel = async (id: string) => {
-    const ok = await withErrorSnackbar('Failed to Delete Label', async () => {
-      await runLocalLabelMutation(`label.deleted:${id}`, () => apiFetch(labelUrl(id), { method: 'DELETE' }))
-      return true
-    })
+    const ok = await tryAction('Failed to Delete Label', () =>
+      runLocalLabelMutation(`label.deleted:${id}`, () => apiFetch(labelUrl(id), { method: 'DELETE' }))
+    )
     if (!ok) return false
     labels.value = labels.value.filter((l) => l.id !== id)
     // Remove label from all notes in-memory so UI updates immediately
@@ -84,17 +83,16 @@ export const useLabels = (options: { realtime?: boolean } = {}) => {
   const reorderLabels = async (ordered: Label[]) => {
     const previous = labels.value
     labels.value = ordered
-    const ok = await withErrorSnackbar('Failed to Reorder Labels', async () => {
-      await runLocalLabelMutation('label.reordered', () =>
+    const ok = await tryAction('Failed to Reorder Labels', () =>
+      runLocalLabelMutation('label.reordered', () =>
         apiFetch('/api/labels/reorder', {
           method: 'PUT',
           body: { order: ordered.map((l, i) => ({ id: l.id, position: i })) },
         })
       )
-      return true
-    })
+    )
     if (!ok) labels.value = previous
-    return Boolean(ok)
+    return ok
   }
 
   return {
