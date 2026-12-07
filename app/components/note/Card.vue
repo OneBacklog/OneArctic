@@ -46,7 +46,7 @@
         </div>
 
         <div v-if="uploading" class="flex items-center gap-2 text-xs text-nord-frost" role="status">
-          <div class="w-3 h-3 border border-nord-frost border-t-transparent rounded-full animate-spin flex-shrink-0" />
+          <UiSpinner />
           Uploading...
         </div>
 

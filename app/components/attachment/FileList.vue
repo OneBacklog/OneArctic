@@ -82,7 +82,7 @@
       role="status"
     >
       <div v-if="isSortable" class="w-4 h-4 flex-shrink-0" />
-      <div class="w-4 h-4 border border-nord-frost border-t-transparent rounded-full animate-spin flex-shrink-0" />
+      <UiSpinner size="md" />
       <span class="flex-1 text-sm text-nord-slate dark:text-nord-ice truncate">
         <span class="sr-only">Uploading </span>{{ file.name }}
       </span>

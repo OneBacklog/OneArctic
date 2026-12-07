@@ -42,7 +42,7 @@
 
     <div v-if="searchResults === null" ref="sentinel" class="h-4" />
     <div v-if="loading && notes.length > 0" class="flex justify-center py-4" role="status" aria-label="Loading more notes">
-      <div class="w-5 h-5 border-2 border-nord-aurora border-t-transparent rounded-full animate-spin" />
+      <UiSpinner size="lg" />
     </div>
 
     <NoteModal

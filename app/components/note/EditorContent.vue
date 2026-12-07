@@ -65,7 +65,7 @@
         class="flex items-center gap-2 px-2 py-1.5 text-sm text-nord-frost"
         role="status"
       >
-        <div class="w-3 h-3 border border-nord-frost border-t-transparent rounded-full animate-spin flex-shrink-0" />
+        <UiSpinner />
         Uploading...
       </div>
 
