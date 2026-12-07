@@ -28,23 +28,13 @@
         </span>
       </button>
 
-      <button
-        v-if="deletable && confirmingId !== att.id && !isOverflowTile(idx)"
-        type="button"
-        class="absolute top-1 right-1 w-7 h-7 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-nord-ember/80"
+      <AttachmentRemoveButton
+        v-if="deletable && !isOverflowTile(idx)"
+        :name="att.filename"
         title="Delete"
-        :aria-label="`Delete ${att.filename}`"
-        @click.stop="confirmingId = att.id"
-      >
-        <UiIcon name="trash" class="w-3.5 h-3.5 text-white" />
-      </button>
-
-      <UiInlineConfirm
-        v-if="deletable && confirmingId === att.id"
         message="Delete Image?"
         confirm-label="Delete"
-        @confirm="onConfirmDelete(att.id)"
-        @cancel="confirmingId = null"
+        @confirm="emit('delete', att.id)"
       />
     </li>
   </ul>
@@ -62,7 +52,6 @@ const props = defineProps<{
 const emit = defineEmits<{ delete: [id: string] }>()
 
 const { open } = useLightbox()
-const confirmingId = ref<string | null>(null)
 
 const visibleAttachments = computed(() =>
   props.maxVisible ? props.attachments.slice(0, props.maxVisible) : props.attachments
@@ -84,10 +73,5 @@ const openLightbox = (startIndex: number) => {
     startIndex,
     onDelete: props.onDelete,
   })
-}
-
-const onConfirmDelete = (id: string) => {
-  confirmingId.value = null
-  emit('delete', id)
 }
 </script>

@@ -16,23 +16,12 @@
         :class="files.length === 1 ? 'max-h-56' : 'h-32'"
       >
 
-      <button
-        v-if="confirming !== file"
-        type="button"
-        class="absolute top-1 right-1 w-7 h-7 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-nord-ember/80"
+      <AttachmentRemoveButton
+        :name="file.name"
         title="Remove Image"
-        :aria-label="`Remove ${file.name}`"
-        @click.stop="confirming = file"
-      >
-        <UiIcon name="trash" class="w-3.5 h-3.5 text-white" />
-      </button>
-
-      <UiInlineConfirm
-        v-else
         message="Remove Image?"
         confirm-label="Remove"
-        @confirm="confirming = null; emit('remove', file)"
-        @cancel="confirming = null"
+        @confirm="emit('remove', file)"
       />
     </li>
   </ul>
@@ -43,7 +32,6 @@
 const props = defineProps<{ files: File[] }>()
 const emit = defineEmits<{ remove: [file: File] }>()
 
-const confirming = ref<File | null>(null)
 const urlCache = new Map<File, string>()
 
 const getUrl = (file: File): string => {
