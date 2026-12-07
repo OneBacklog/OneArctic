@@ -1,16 +1,13 @@
 import { mkdirSync, unlinkSync, rmSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { requireEnv } from './env'
 
-export function getFilesBasePath(): string {
-  const path = process.env.FILES_PATH
-  if (!path) {
-    throw new Error('FILES_PATH environment variable is required.')
-  }
-  return path
+function getFilesBasePath(): string {
+  return requireEnv('FILES_PATH')
 }
 
 export function ensureFilesDir(subDir: string = ''): string {
-  const dir = join(getFilesBasePath(), subDir)
+  const dir = getAbsolutePath(subDir)
   mkdirSync(dir, { recursive: true })
   return dir
 }
@@ -29,7 +26,7 @@ export function deleteFile(storagePath: string): void {
 
 export function deleteNoteDir(noteId: string): void {
   try {
-    const dir = join(getFilesBasePath(), noteId)
+    const dir = getAbsolutePath(noteId)
     if (existsSync(dir)) rmSync(dir, { recursive: true, force: true })
   } catch {
     // ignore
