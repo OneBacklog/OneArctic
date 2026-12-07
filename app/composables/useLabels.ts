@@ -15,7 +15,14 @@ export const useLabels = (options: { realtime?: boolean } = {}) => {
   // useState ensures SSR state is serialized in the Nuxt payload and
   // transferred to the client, preventing hydration mismatches.
   const labels = useState<Label[]>('labels', () => [])
+  const notes = useState<Note[]>('notes')
   const apiFetch = useNuxtApp().$api
+
+  /** Rewrite the labels on already-loaded notes so the UI updates immediately. */
+  const patchLoadedNoteLabels = (patch: (noteLabels: Label[]) => Label[]) => {
+    if (!notes.value) return
+    notes.value = notes.value.map((note) => ({ ...note, labels: patch(note.labels) }))
+  }
 
   const fetchLabels = async () => {
     labels.value = await apiFetch<Label[]>('/api/labels')
@@ -53,13 +60,7 @@ export const useLabels = (options: { realtime?: boolean } = {}) => {
     if (!label) return undefined
     const idx = labels.value.findIndex((l) => l.id === id)
     if (idx !== -1) labels.value[idx] = label
-    const notes = useState<Note[]>('notes')
-    if (notes.value) {
-      notes.value = notes.value.map((note) => ({
-        ...note,
-        labels: note.labels.map((l) => (l.id === id ? { ...l, name: label.name } : l)),
-      }))
-    }
+    patchLoadedNoteLabels((noteLabels) => noteLabels.map((l) => (l.id === id ? { ...l, name: label.name } : l)))
     return label
   }
 
@@ -69,14 +70,7 @@ export const useLabels = (options: { realtime?: boolean } = {}) => {
     )
     if (!ok) return false
     labels.value = labels.value.filter((l) => l.id !== id)
-    // Remove label from all notes in-memory so UI updates immediately
-    const notes = useState<Note[]>('notes')
-    if (notes.value) {
-      notes.value = notes.value.map((note) => ({
-        ...note,
-        labels: note.labels.filter((l) => l.id !== id),
-      }))
-    }
+    patchLoadedNoteLabels((noteLabels) => noteLabels.filter((l) => l.id !== id))
     return true
   }
 
