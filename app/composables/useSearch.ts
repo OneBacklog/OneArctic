@@ -1,4 +1,12 @@
-import type { Note } from '#shared/types/notes'
+import type { Note, SearchContext } from '#shared/types/notes'
+
+/** Which list a search covers: all notes, the archive or the trash, optionally one label. */
+export interface SearchScope {
+  context: SearchContext
+  labelId?: string
+}
+
+const DEFAULT_SCOPE: SearchScope = { context: 'notes' }
 
 export const useSearch = () => {
   const searchQuery = useState<string>('search-query', () => '')
@@ -6,39 +14,28 @@ export const useSearch = () => {
   const searching = useState<boolean>('searching', () => false)
   const searchPage = useState<number>('search-page', () => 1)
   const searchHasMore = useState<boolean>('search-has-more', () => false)
-  const searchContext = useState<'notes' | 'archive' | 'trash'>('search-context', () => 'notes')
-  const searchLabelId = useState<string | null>('search-label-id', () => null)
+  const searchScope = useState<SearchScope>('search-scope', () => ({ ...DEFAULT_SCOPE }))
   const apiFetch = useNuxtApp().$api
 
-  /**
-   * Re-syncs an updated note into active search results and re-applies highlights.
-   * Called by useNotes.updateNote to keep search state consistent after edits.
-   */
+  /** Mirror an updated note into the active search results, if it is one of them. */
   const syncNote = (updated: Note) => {
-    if (!searchResults.value) return
-    const id = updated.id
-    if (!searchResults.value.some((n) => n.id === id)) return
-
-    searchResults.value = searchResults.value.map((n) => (n.id === id ? updated : n))
+    if (!searchResults.value?.some((n) => n.id === updated.id)) return
+    searchResults.value = searchResults.value.map((n) => (n.id === updated.id ? updated : n))
   }
 
-  const runSearch = async (
-    q: string,
-    context: 'notes' | 'archive' | 'trash' = 'notes',
-    labelId?: string,
-    page = 1,
-    append = false,
-  ) => {
+  /** Fetch one page of results for the current query and scope. */
+  const runSearch = async (page: number, append = false) => {
     searching.value = true
     try {
-      const params: Record<string, string> = {
-        q,
+      const { context, labelId } = searchScope.value
+      const query: Record<string, string> = {
+        q: searchQuery.value,
         context,
         page: String(page),
         limit: String(CONSTRAINTS.PAGINATION_LIMIT),
       }
-      if (labelId) params.labelId = labelId
-      const data = await apiFetch<{ notes: Note[]; hasMore: boolean; page: number }>('/api/notes/search', { query: params })
+      if (labelId) query.labelId = labelId
+      const data = await apiFetch<{ notes: Note[]; hasMore: boolean; page: number }>('/api/notes/search', { query })
       searchResults.value = append ? [...(searchResults.value || []), ...data.notes] : data.notes
       searchHasMore.value = data.hasMore
       searchPage.value = data.page
@@ -47,50 +44,39 @@ export const useSearch = () => {
     }
   }
 
-  const performSearch = async (
-    q: string,
-    context: 'notes' | 'archive' | 'trash' = 'notes',
-    labelId?: string,
-  ) => {
+  const resetResults = () => {
+    searchResults.value = null
+    searchHasMore.value = false
+    searchPage.value = 1
+  }
+
+  const performSearch = async (q: string, scope: SearchScope = DEFAULT_SCOPE) => {
     searchQuery.value = q
-    searchContext.value = context
-    searchLabelId.value = labelId || null
+    searchScope.value = { ...scope }
     if (!q.trim()) {
-      searchResults.value = null
-      searchHasMore.value = false
-      searchPage.value = 1
+      resetResults()
       return
     }
     searchPage.value = 1
-    await runSearch(q, context, labelId, 1, false)
+    await runSearch(1)
   }
 
   const fetchMore = async () => {
     if (searching.value || !searchHasMore.value) return
     if (!searchQuery.value.trim()) return
-    const nextPage = searchPage.value + 1
-    await runSearch(searchQuery.value, searchContext.value, searchLabelId.value || undefined, nextPage, true)
+    await runSearch(searchPage.value + 1, true)
   }
 
   const refreshSearch = async () => {
     if (!searchQuery.value.trim()) return
-    await runSearch(
-      searchQuery.value,
-      searchContext.value,
-      searchLabelId.value || undefined,
-      searchPage.value,
-      false,
-    )
+    await runSearch(searchPage.value)
   }
 
   const clearSearch = () => {
     searchQuery.value = ''
-    searchResults.value = null
     searching.value = false
-    searchHasMore.value = false
-    searchPage.value = 1
-    searchContext.value = 'notes'
-    searchLabelId.value = null
+    searchScope.value = { ...DEFAULT_SCOPE }
+    resetResults()
   }
 
   return {

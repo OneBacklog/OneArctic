@@ -46,6 +46,8 @@
 </template>
 
 <script setup lang="ts">
+import type { SearchScope } from '~/composables/useSearch'
+
 const { searchQuery, searchResults, searching, performSearch, clearSearch } = useSearch()
 const route = useRoute()
 const inputEl = ref<HTMLInputElement | null>(null)
@@ -62,17 +64,14 @@ const focused = ref(false)
 // Keep input in sync if cleared externally
 watch(searchQuery, (v) => { if (!v) localQuery.value = '' })
 
-const getContext = (): { context: 'notes' | 'archive' | 'trash'; labelId?: string } => {
+const getScope = (): SearchScope => {
   if (route.path === '/archive') return { context: 'archive' }
   if (route.path === '/trash') return { context: 'trash' }
   if (route.path.startsWith('/label/')) return { context: 'notes', labelId: route.params.id as string }
   return { context: 'notes' }
 }
 
-const submit = () => {
-  const { context, labelId } = getContext()
-  performSearch(localQuery.value, context, labelId)
-}
+const submit = () => performSearch(localQuery.value, getScope())
 
 const clear = () => {
   localQuery.value = ''
