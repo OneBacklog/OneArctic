@@ -1,8 +1,9 @@
 import { asc, eq, inArray } from 'drizzle-orm'
 import type { Note } from '#shared/types/notes'
 import { getDb, schema } from './db'
+import { deleteNoteDir } from './filesSvc'
 import { logger } from './logger'
-import { indexNote, indexNotes, removeNoteFromIndex, type NoteSearchDocument } from './searchSvc'
+import { indexNotes, removeNotesFromIndex, type NoteSearchDocument } from './searchSvc'
 
 /** Load notes with their labels, checklist items and attachments, preserving the order of `noteIds`. */
 export async function getNotesWithMeta(noteIds: string[]): Promise<Note[]> {
@@ -47,6 +48,12 @@ export async function getNoteWithMeta(noteId: string): Promise<Note | undefined>
   return note
 }
 
+/** Remove the files and search documents of notes whose rows have already been deleted. */
+export function cleanUpDeletedNotes(noteIds: string[]): void {
+  for (const id of noteIds) deleteNoteDir(id)
+  removeNotesFromIndex(noteIds).catch((e) => logger.search.warn('Failed to remove notes from index:', e?.message))
+}
+
 function toSearchDocument(note: Note): NoteSearchDocument {
   return {
     id: note.id,
@@ -69,8 +76,8 @@ function toSearchDocument(note: Note): NoteSearchDocument {
 export async function syncNoteToIndex(noteId: string): Promise<void> {
   try {
     const note = await getNoteWithMeta(noteId)
-    if (note) await indexNote(toSearchDocument(note))
-    else await removeNoteFromIndex(noteId)
+    if (note) await indexNotes([toSearchDocument(note)])
+    else await removeNotesFromIndex([noteId])
   } catch (e) {
     logger.search.warn(`Failed to sync note ${noteId}:`, e instanceof Error ? e.message : e)
   }

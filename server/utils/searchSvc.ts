@@ -1,28 +1,24 @@
 import { MeiliSearch, MeiliSearchApiError } from 'meilisearch'
+import type { SearchContext } from '#shared/types/notes'
+import { requireEnv } from './env'
 import { logger } from './logger'
+
+const NOTES_INDEX = 'notes'
 
 let _client: MeiliSearch | null = null
 
-export function getMeiliClient(): MeiliSearch {
+function getMeiliClient(): MeiliSearch {
   if (_client) return _client
-  _client = new MeiliSearch({
-    host: (() => {
-      const host = process.env.MEILISEARCH_HOST
-      if (!host) {
-        throw new Error('MEILISEARCH_HOST environment variable is required.')
-      }
-      return host
-    })(),
-    apiKey: (() => {
-      const key = process.env.MEILI_MASTER_KEY
-      if (!key) logger.search.warn('MEILI_MASTER_KEY is not set; requests to Meilisearch will be unauthenticated.')
-      return key || ''
-    })(),
-  })
+
+  const host = requireEnv('MEILISEARCH_HOST')
+  const apiKey = process.env.MEILI_MASTER_KEY
+  if (!apiKey) logger.search.warn('MEILI_MASTER_KEY is not set; requests to Meilisearch will be unauthenticated.')
+
+  _client = new MeiliSearch({ host, apiKey: apiKey || '' })
   return _client
 }
 
-export const NOTES_INDEX = 'notes'
+const notesIndex = () => getMeiliClient().index(NOTES_INDEX)
 
 export async function ensureNotesIndex() {
   const client = getMeiliClient()
@@ -32,7 +28,7 @@ export async function ensureNotesIndex() {
     await client.createIndex(NOTES_INDEX, { primaryKey: 'id' })
   }
 
-  const index = client.index(NOTES_INDEX)
+  const index = notesIndex()
   await index.updateSettings({
     searchableAttributes: ['title', 'content', 'checklistItems', 'attachmentNames'],
     filterableAttributes: ['isArchived', 'isTrashed', 'labels'],
@@ -55,25 +51,29 @@ export interface NoteSearchDocument {
   createdAt: string
 }
 
-export async function indexNote(doc: NoteSearchDocument) {
-  const client = getMeiliClient()
-  const index = client.index(NOTES_INDEX)
-  await index.addDocuments([doc])
-}
-
 export async function indexNotes(docs: NoteSearchDocument[]) {
   if (docs.length === 0) return
-  await getMeiliClient().index(NOTES_INDEX).addDocuments(docs)
-}
-
-export async function removeNoteFromIndex(id: string) {
-  const client = getMeiliClient()
-  const index = client.index(NOTES_INDEX)
-  await index.deleteDocument(id)
+  await notesIndex().addDocuments(docs)
 }
 
 export async function removeNotesFromIndex(ids: string[]) {
-  await getMeiliClient().index(NOTES_INDEX).deleteDocuments(ids)
+  if (ids.length === 0) return
+  await notesIndex().deleteDocuments(ids)
+}
+
+const CONTEXT_FILTERS: Record<SearchContext, string> = {
+  notes: 'isArchived = false AND isTrashed = false',
+  archive: 'isArchived = true AND isTrashed = false',
+  trash: 'isTrashed = true',
+}
+
+/** Meilisearch filter for one list, optionally narrowed to a label. */
+export function buildNotesFilter(context: SearchContext, labelName?: string): string {
+  const filter = CONTEXT_FILTERS[context]
+  if (labelName === undefined) return filter
+  // Escape the label name to prevent filter injection
+  const escapedName = labelName.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+  return `${filter} AND labels = "${escapedName}"`
 }
 
 export async function searchNotes(query: string, options: {
@@ -82,10 +82,8 @@ export async function searchNotes(query: string, options: {
   limit?: number
   offset?: number
 } = {}) {
-  const client = getMeiliClient()
-  const index = client.index(NOTES_INDEX)
   try {
-    return await index.search(query, {
+    return await notesIndex().search(query, {
       filter: options.filter,
       sort: options.sort,
       limit: options.limit || 50,

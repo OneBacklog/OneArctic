@@ -1,8 +1,6 @@
 import { getDb, schema } from '../../utils/db'
 import { eq } from 'drizzle-orm'
-import { removeNoteFromIndex } from '../../utils/searchSvc'
-import { logger } from '../../utils/logger'
-import { deleteNoteDir } from '../../utils/filesSvc'
+import { cleanUpDeletedNotes } from '../../utils/notesSvc'
 import { realtimeBus } from '../../utils/realtime'
 import { requireNote } from '../../utils/guards'
 
@@ -11,8 +9,7 @@ export default defineEventHandler(async (event) => {
 
   // Remove the rows first so a failure never leaves a note pointing at deleted files
   getDb().delete(schema.notes).where(eq(schema.notes.id, id)).run()
-  deleteNoteDir(id)
-  removeNoteFromIndex(id).catch((e) => logger.search.warn('Failed to remove note from index:', e?.message))
+  cleanUpDeletedNotes([id])
 
   realtimeBus.publish({ type: 'note.deleted', data: { resource: 'notes', noteId: id } })
   return sendNoContent(event)
