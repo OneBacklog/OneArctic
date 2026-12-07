@@ -12,7 +12,7 @@
         @click.stop="openLightbox(idx)"
       >
         <img
-          :src="`/api/files/${att.id}?thumb=true`"
+          :src="fileUrl(att.id, 'thumb')"
           :alt="att.filename"
           class="w-full object-cover"
           :class="visibleAttachments.length === 1 ? 'max-h-56' : 'h-32'"
@@ -75,12 +75,12 @@ const fallbackToOriginal = (e: Event, attId: string) => {
   const img = e.target as HTMLImageElement
   if (img.dataset.fallback) return
   img.dataset.fallback = '1'
-  img.src = `/api/files/${attId}`
+  img.src = fileUrl(attId)
 }
 
 const openLightbox = (startIndex: number) => {
   open({
-    items: props.attachments.map((a) => ({ id: a.id, url: `/api/files/${a.id}`, name: a.filename })),
+    items: props.attachments.map((a) => ({ id: a.id, url: fileUrl(a.id), name: a.filename })),
     startIndex,
     onDelete: props.onDelete,
   })

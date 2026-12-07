@@ -32,7 +32,7 @@
       </template>
       <a
         v-else
-        :href="`/api/files/${att.id}?download=1`"
+        :href="fileUrl(att.id, 'download')"
         target="_blank"
         rel="noopener noreferrer"
         class="flex-1 text-sm text-nord-slate dark:text-nord-ice truncate hover:underline"
@@ -130,7 +130,7 @@ const { dragOverIdx, onDragStart, onDragOver, onDrop, onDragEnd, startTouchDrag 
 
 const openAttachment = (att: Attachment) => {
   showSnackbar('Download Starting...')
-  downloadFile(`/api/files/${att.id}?download=1`, att.filename)
+  downloadFile(fileUrl(att.id, 'download'), att.filename)
 }
 
 const startRename = async (att: Attachment) => {
