@@ -69,7 +69,7 @@
       <NoteContextMenu
         ref="contextMenu"
         :note="note"
-        @add-file="fileInputRef?.click()"
+        @add-file="openFilePicker"
         @label="showLabelPicker = true"
         @archive="$emit('archive', note)"
         @trash="$emit('trash', note)"
@@ -111,7 +111,6 @@ const FILE_PREVIEW_LIMIT = 5
 
 const { deleteAttachment, uploadAttachment } = useNoteAttachments()
 const { updateNote } = useNoteMutations()
-const { validate: validateFiles } = useFileValidation()
 const { isUploading } = useNoteUploadState()
 const deleteAtt = (attId: string) => deleteAttachment(props.note.id, attId)
 
@@ -121,18 +120,13 @@ const hiddenFileCount = computed(() => Math.max(0, fileAttachments.value.length 
 const uploading = computed(() => isUploading(props.note.id))
 
 const contextMenu = ref<{ open: (event: MouseEvent) => void }>()
-const fileInputRef = ref<HTMLInputElement>()
+const { fileInputRef, openFilePicker, onFilesSelected } = useFilePicker((files) => {
+  void uploadAttachment(props.note.id, files)
+})
 const showLabelPicker = ref(false)
 
 const onContextMenu = (e: MouseEvent) => {
   if (!props.status) contextMenu.value?.open(e)
-}
-
-const onFilesSelected = async (e: Event) => {
-  const input = e.target as HTMLInputElement
-  const files = validateFiles(Array.from(input.files || []))
-  input.value = ''
-  if (files.length) await uploadAttachment(props.note.id, files)
 }
 
 const onLabelUpdate = async (ids: string[]) => {

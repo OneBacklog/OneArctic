@@ -7,7 +7,6 @@ import type { NoteDraft } from './useNoteDraft'
  */
 export function useEditorFileUpload(noteRef: Readonly<Ref<Note | undefined>>, draft: NoteDraft) {
   const { uploadAttachment } = useNoteAttachments()
-  const { validate: validateFiles } = useFileValidation()
 
   const uploadingOtherFiles = ref<File[]>([])
 
@@ -16,15 +15,7 @@ export function useEditorFileUpload(noteRef: Readonly<Ref<Note | undefined>>, dr
   const pendingImageFiles = computed(() => draft.pendingFiles.filter(isImageFile))
   const pendingOtherFiles = computed(() => draft.pendingFiles.filter((f) => !isImageFile(f)))
 
-  const fileInputRef = ref<HTMLInputElement>()
-  const triggerFileUpload = () => fileInputRef.value?.click()
-
-  const onFilesSelected = async (e: Event) => {
-    const input = e.target as HTMLInputElement
-    const files = validateFiles(Array.from(input.files || []))
-    input.value = ''
-    if (!files.length) return
-
+  const { fileInputRef, openFilePicker, onFilesSelected } = useFilePicker(async (files) => {
     if (!noteRef.value) {
       draft.pendingFiles = [...draft.pendingFiles, ...files]
       return
@@ -36,7 +27,7 @@ export function useEditorFileUpload(noteRef: Readonly<Ref<Note | undefined>>, dr
     } finally {
       uploadingOtherFiles.value = uploadingOtherFiles.value.filter((f) => !otherFiles.includes(f))
     }
-  }
+  })
 
   const removePendingFile = (file: File) => {
     draft.pendingFiles = draft.pendingFiles.filter((f) => f !== file)
@@ -47,7 +38,7 @@ export function useEditorFileUpload(noteRef: Readonly<Ref<Note | undefined>>, dr
     pendingOtherFiles,
     uploadingOtherFiles,
     fileInputRef,
-    triggerFileUpload,
+    triggerFileUpload: openFilePicker,
     onFilesSelected,
     removePendingFile,
   }
