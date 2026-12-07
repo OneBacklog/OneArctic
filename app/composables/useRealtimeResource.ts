@@ -25,8 +25,13 @@ export function useRealtimeResource(options: {
   return { runLocal: run }
 }
 
-export const noteEventKeys = (event: ClientRealtimeEvent): string[] => {
+/** The id of the note an event is about, if any. */
+export const eventNoteId = (event: ClientRealtimeEvent): string | undefined => {
   const data = event.data as { note?: { id: string }; noteId?: string }
-  const noteId = data.note?.id ?? data.noteId
+  return data.note?.id ?? data.noteId
+}
+
+export const noteEventKeys = (event: ClientRealtimeEvent): string[] => {
+  const noteId = eventNoteId(event)
   return noteId ? [`${event.type}:${noteId}`] : []
 }
