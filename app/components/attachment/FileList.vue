@@ -1,7 +1,7 @@
 <template>
   <ul class="mt-2 space-y-1" aria-label="Attachments">
     <li
-      v-for="(att, idx) in displayAttachments"
+      v-for="(att, idx) in localAttachments"
       :key="att.id"
       class="flex items-center gap-2 group h-6 rounded-lg"
       :class="dragOverIdx === idx ? 'bg-nord-aurora/10' : ''"
@@ -76,7 +76,7 @@
     </li>
 
     <li
-      v-for="(file, idx) in displayUploads"
+      v-for="(file, idx) in uploadingFiles ?? []"
       :key="`upload-${idx}-${file.name}-${file.lastModified}`"
       class="flex items-center gap-2 h-6 rounded-lg"
       role="status"
@@ -107,10 +107,9 @@ const renameValue = ref('')
 const renameInputRefs = ref<Record<string, HTMLInputElement | null>>({})
 const { show: showSnackbar } = useSnackbar()
 const { renameAttachment, reorderAttachments } = useNoteAttachments()
+// Local copy so a drag shows the new order immediately, before the server confirms it
 const localAttachments = ref<Attachment[]>([])
 const isSortable = computed(() => Boolean(props.deletable && props.noteId))
-const displayAttachments = computed(() => localAttachments.value)
-const displayUploads = computed(() => props.uploadingFiles ?? [])
 watch(
   () => props.attachments,
   (next) => { localAttachments.value = [...next] },
