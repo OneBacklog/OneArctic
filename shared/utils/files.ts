@@ -19,19 +19,6 @@ export const MIME_TO_EXT: Record<string, string> = {
   'audio/wav': '.wav',
 }
 
-export const EXT_TO_MIME: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.heic': 'image/heic',
-  '.heif': 'image/heif',
-  '.avif': 'image/avif',
-  '.bmp': 'image/bmp',
-  '.tiff': 'image/tiff',
-}
-
 /** Types the file endpoint may render in the browser; everything else is served as a download. */
 export const INLINE_MIME_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/heic', 'image/heif', 'image/bmp', 'image/tiff',
