@@ -56,14 +56,7 @@
       </div>
     </div>
 
-    <NoteStatusActions
-      v-if="status"
-      :status="status"
-      class="absolute bottom-2 left-2"
-      @restore="status === 'archived' ? $emit('unarchive', note) : $emit('restore', note)"
-      @trash="$emit('trash', note)"
-      @delete="$emit('delete', note)"
-    />
+    <NoteStatusActions v-if="status" :note="note" :status="status" class="absolute bottom-2 left-2" />
 
     <template v-if="!status">
       <NoteContextMenu
@@ -71,8 +64,8 @@
         :note="note"
         @add-file="openFilePicker"
         @label="showLabelPicker = true"
-        @archive="$emit('archive', note)"
-        @trash="$emit('trash', note)"
+        @archive="archiveNote(note.id)"
+        @trash="trashNote(note.id)"
       />
 
       <!-- Hidden file input for context menu uploads -->
@@ -89,28 +82,21 @@
 </template>
 
 <script setup lang="ts">
-import type { Note } from '#shared/types/notes'
+import type { Note, NoteStatus } from '#shared/types/notes'
 
 const props = defineProps<{
   note: Note
   /** Archived and trashed notes show restore/delete actions instead of the toolbar */
-  status?: 'archived' | 'trashed'
+  status?: NoteStatus
 }>()
 
-defineEmits<{
-  open: [note: Note]
-  archive: [note: Note]
-  unarchive: [note: Note]
-  trash: [note: Note]
-  restore: [note: Note]
-  delete: [note: Note]
-}>()
+defineEmits<{ open: [note: Note] }>()
 
 const CHECKLIST_PREVIEW_LIMIT = 5
 const FILE_PREVIEW_LIMIT = 5
 
 const { deleteAttachment, uploadAttachment } = useNoteAttachments()
-const { updateNote } = useNoteMutations()
+const { updateNote, archiveNote, trashNote } = useNoteMutations()
 const { isUploading } = useNoteUploadState()
 const deleteAtt = (attId: string) => deleteAttachment(props.note.id, attId)
 

@@ -38,11 +38,6 @@
       :status="status"
       :empty-message="emptyMessage"
       @open="openEditor"
-      @archive="(n) => archiveNote(n.id)"
-      @unarchive="(n) => unarchiveNote(n.id)"
-      @trash="(n) => trashNote(n.id)"
-      @restore="(n) => restoreNote(n.id)"
-      @delete="(n) => deleteNote(n.id)"
     />
 
     <div v-if="searchResults === null" ref="sentinel" class="h-4" />
@@ -55,10 +50,6 @@
       :note="editingNote"
       :readonly="!!status"
       @close="closeEditor"
-      @unarchive="(n) => unarchiveNote(n.id)"
-      @trash="(n) => trashNote(n.id)"
-      @restore="(n) => restoreNote(n.id)"
-      @delete-forever="(n) => deleteNote(n.id)"
     />
 
     <UiConfirmDialog
@@ -75,7 +66,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Note } from '#shared/types/notes'
+import type { Note, NoteStatus } from '#shared/types/notes'
 
 // One list page for every view: all notes, a label, the archive and the trash.
 const props = defineProps<{
@@ -84,12 +75,14 @@ const props = defineProps<{
 }>()
 
 const { notes, loading, hasMore, fetchNotes, fetchMoreNotes } = useNotesList({ realtime: true })
-const { archiveNote, unarchiveNote, trashNote, restoreNote, deleteNote, emptyTrash } = useNoteMutations()
+const { emptyTrash } = useNoteMutations()
 const { searchResults, searchQuery, hasMore: searchHasMore, fetchMore: fetchMoreSearch, clearSearch } = useSearch()
 const { labels } = useLabels()
 const { isOffline } = useOffline()
 
-const status = computed(() => (props.mode === 'archive' ? 'archived' : props.mode === 'trash' ? 'trashed' : undefined))
+const status = computed<NoteStatus | undefined>(() =>
+  props.mode === 'archive' ? 'archived' : props.mode === 'trash' ? 'trashed' : undefined
+)
 const canCreate = computed(() => props.mode === 'notes' || props.mode === 'label')
 const labelName = computed(() => labels.value.find((l) => l.id === props.labelId)?.name ?? '')
 

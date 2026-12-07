@@ -27,12 +27,7 @@
     <div class="flex items-center justify-between px-3 pb-3">
       <div class="flex items-center gap-1">
         <NoteCopyButton :source="note" />
-        <NoteStatusActions
-          :status="status"
-          @restore="status === 'archived' ? emit('unarchive') : emit('restore')"
-          @trash="emit('trash')"
-          @delete="emit('delete-forever')"
-        />
+        <NoteStatusActions :note="note" :status="status" @done="emit('close')" />
       </div>
       <button
         type="button"
@@ -46,22 +41,16 @@
 </template>
 
 <script setup lang="ts">
-import type { Note } from '#shared/types/notes'
+import type { Note, NoteStatus } from '#shared/types/notes'
 
 // Read-only view of an archived or trashed note inside NoteModal.
 const props = defineProps<{
   note: Note
-  status: 'archived' | 'trashed'
+  status: NoteStatus
   titleId: string
 }>()
 
-const emit = defineEmits<{
-  close: []
-  unarchive: []
-  restore: []
-  trash: []
-  'delete-forever': []
-}>()
+const emit = defineEmits<{ close: [] }>()
 
 const { images: imageAttachments, files: fileAttachments } = splitAttachments(() => props.note.attachments)
 </script>
