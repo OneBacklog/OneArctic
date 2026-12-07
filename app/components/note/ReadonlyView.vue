@@ -26,16 +26,7 @@
 
     <div class="flex items-center justify-between px-3 pb-3">
       <div class="flex items-center gap-1">
-        <button
-          v-if="canCopyNote(note)"
-          type="button"
-          class="toolbar-btn"
-          title="Copy to Clipboard"
-          aria-label="Copy to Clipboard"
-          @click.stop="copyNoteContent(note)"
-        >
-          <UiIcon name="clipboard" class="w-5 h-5" />
-        </button>
+        <NoteCopyButton :source="note" />
         <NoteStatusActions
           :status="status"
           @restore="status === 'archived' ? emit('unarchive') : emit('restore')"
@@ -73,5 +64,4 @@ const emit = defineEmits<{
 }>()
 
 const { images: imageAttachments, files: fileAttachments } = splitAttachments(() => props.note.attachments)
-const { canCopyNote, copyNoteContent } = useClipboard()
 </script>
