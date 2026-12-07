@@ -18,27 +18,10 @@
     >
       <!-- Fixed nav items (never scroll) -->
       <nav class="flex-shrink-0 pt-2" aria-label="Main">
-        <!-- All Notes -->
-        <NuxtLink to="/" class="flex items-center h-12 cursor-pointer">
-          <div :class="innerCls($route.path === '/')">
-            <UiIcon name="document" class="nav-icon" />
-            <span :class="labelCls">All Notes</span>
-          </div>
-        </NuxtLink>
-
-        <!-- Archive -->
-        <NuxtLink to="/archive" class="flex items-center h-12 cursor-pointer">
-          <div :class="innerCls($route.path === '/archive')">
-            <UiIcon name="archive" class="nav-icon" />
-            <span :class="labelCls">Archive</span>
-          </div>
-        </NuxtLink>
-
-        <!-- Trash -->
-        <NuxtLink to="/trash" class="flex items-center h-12 cursor-pointer">
-          <div :class="innerCls($route.path === '/trash')">
-            <UiIcon name="trash" class="nav-icon" />
-            <span :class="labelCls">Trash</span>
+        <NuxtLink v-for="item in NAV_ITEMS" :key="item.to" :to="item.to" class="flex items-center h-12 cursor-pointer">
+          <div :class="innerCls($route.path === item.to)">
+            <UiIcon :name="item.icon" class="nav-icon" />
+            <span :class="labelCls">{{ item.label }}</span>
           </div>
         </NuxtLink>
 
@@ -75,8 +58,16 @@
 </template>
 
 <script setup lang="ts">
+import type { IconName } from '~/utils/icons'
+
 const props = defineProps<{ open: boolean | null; animated?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
+
+const NAV_ITEMS: { to: string; icon: IconName; label: string }[] = [
+  { to: '/', icon: 'document', label: 'All Notes' },
+  { to: '/archive', icon: 'archive', label: 'Archive' },
+  { to: '/trash', icon: 'trash', label: 'Trash' },
+]
 
 const { labels } = useLabels()
 const showLabelManager = ref(false)
