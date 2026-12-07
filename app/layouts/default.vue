@@ -8,7 +8,7 @@
         <div
           class="max-w-[1400px] mx-auto px-4 py-6"
           :class="[
-            sidebarOpen === null ? 'pl-20 md:pl-[272px]' : sidebarOpen ? 'pl-20 md:pl-[272px]' : 'pl-20',
+            sidebarOpen === false ? 'pl-20' : 'pl-20 md:pl-[272px]',
             sidebarAnimated ? 'transition-[padding] duration-300 ease-in-out' : '',
           ]"
         >
