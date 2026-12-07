@@ -12,10 +12,6 @@
       :status="note.isTrashed ? 'trashed' : 'archived'"
       :title-id="titleId"
       @close="emit('close')"
-      @unarchive="emitAndClose('unarchive')"
-      @restore="emitAndClose('restore')"
-      @trash="emitAndClose('trash')"
-      @delete-forever="emitAndClose('delete-forever')"
     />
 
     <NoteEditorContent
@@ -39,29 +35,13 @@ const props = defineProps<{
   defaultLabelIds?: string[]
 }>()
 
-const emit = defineEmits<{
-  close: []
-  unarchive: [note: Note]
-  trash: [note: Note]
-  restore: [note: Note]
-  'delete-forever': [note: Note]
-}>()
+const emit = defineEmits<{ close: [] }>()
 
 const titleId = useId()
 const draft = createNoteDraft(props)
 const { createNote, updateNote, archiveNote, unarchiveNote, trashNote } = useNoteMutations()
 const { show: showSnackbar } = useSnackbar()
 const { isUploading } = useNoteUploadState()
-
-const emitAndClose = (event: 'unarchive' | 'restore' | 'trash' | 'delete-forever') => {
-  if (!props.note) return
-  // Vue's typed emit can't take a union of event names, so dispatch explicitly
-  if (event === 'unarchive') emit('unarchive', props.note)
-  else if (event === 'restore') emit('restore', props.note)
-  else if (event === 'trash') emit('trash', props.note)
-  else emit('delete-forever', props.note)
-  emit('close')
-}
 
 // After a failed save the next close discards the changes, so the user is never trapped in the modal
 const saveFailed = ref(false)

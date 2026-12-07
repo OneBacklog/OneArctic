@@ -1,4 +1,5 @@
 import type { Note } from '#shared/types/notes'
+import type { ClientRealtimeEvent } from './useEventSource'
 
 export type NotesParams = { archived?: boolean; trashed?: boolean; labelId?: string }
 type NotesPage = { notes: Note[]; hasMore: boolean }
@@ -14,6 +15,8 @@ const notesQuery = (params: NotesParams, page: number): Record<string, string> =
   if (params.labelId) query.labelId = params.labelId
   return query
 }
+
+const sameParams = (a: NotesParams, b: NotesParams) => JSON.stringify(a) === JSON.stringify(b)
 
 /** List state shared by the list, note mutations and attachment mutations. */
 export const useNotesState = () => {
@@ -51,11 +54,11 @@ export const useNotesList = (options: { realtime?: boolean } = {}) => {
   const refreshVersion = useState<number>('notes-refresh-version', () => 0)
   const requestVersion = useState<number>('notes-request-version', () => 0)
 
-  const fetchPage = (pageParams: NotesParams, pageNumber: number, bypassCache = false) =>
-    apiFetch<NotesPage>('/api/notes', {
-      query: bypassCache ? { ...notesQuery(pageParams, pageNumber), _sync: String(Date.now()) } : notesQuery(pageParams, pageNumber),
-      cache: 'no-store',
-    })
+  const fetchPage = (pageParams: NotesParams, pageNumber: number, bypassCache = false) => {
+    const query = notesQuery(pageParams, pageNumber)
+    if (bypassCache) query._sync = String(Date.now())
+    return apiFetch<NotesPage>('/api/notes', { query, cache: 'no-store' })
+  }
 
   const fetchNotes = async (nextParams: NotesParams = {}) => {
     const version = ++requestVersion.value
@@ -64,7 +67,7 @@ export const useNotesList = (options: { realtime?: boolean } = {}) => {
     page.value = 1
     try {
       const data = await fetchPage(nextParams, 1, true)
-      if (version === requestVersion.value && JSON.stringify(nextParams) === JSON.stringify(params.value)) {
+      if (version === requestVersion.value && sameParams(nextParams, params.value)) {
         notes.value = data.notes
         hasMore.value = data.hasMore
       }
@@ -105,7 +108,7 @@ export const useNotesList = (options: { realtime?: boolean } = {}) => {
     if (
       version === refreshVersion.value &&
       request === requestVersion.value &&
-      JSON.stringify(currentParams) === JSON.stringify(params.value)
+      sameParams(currentParams, params.value)
     ) {
       notes.value = loaded
       hasMore.value = nextHasMore
@@ -119,28 +122,25 @@ export const useNotesList = (options: { realtime?: boolean } = {}) => {
     updateLoadedNote(id, () => note)
   }
 
-  if (options.realtime) {
-    const logRefreshError = (error: unknown) => console.warn('[realtime] Failed to refresh notes:', error)
+  /** Refresh as little as the event requires: nothing, one note, or the loaded pages. */
+  const refreshForEvent = async (event: ClientRealtimeEvent) => {
+    // Label renames and deletions change the labels shown on notes
+    if (event.type === 'label.updated' || event.type === 'label.deleted') return refreshLoadedNotes()
+    if (event.data.resource === 'labels') return
 
+    const noteId = eventNoteId(event)
+    const changedInPlace = event.type.startsWith('attachment.') ||
+      (event.type === 'note.updated' && event.data.refresh !== 'list')
+    if (noteId && changedInPlace) return refreshNote(noteId)
+    return refreshLoadedNotes()
+  }
+
+  if (options.realtime) {
     useRealtimeResource({
       localEventsKey: 'local-note-events',
       eventKeys: noteEventKeys,
       onEvent: (event) => {
-        // Label renames and deletions change the labels shown on notes
-        if (event.type === 'label.updated' || event.type === 'label.deleted') {
-          refreshLoadedNotes().catch(logRefreshError)
-          return
-        }
-        if (event.data.resource === 'labels') return
-
-        const noteId = 'noteId' in event.data ? event.data.noteId : 'note' in event.data ? event.data.note.id : undefined
-        if (event.type.startsWith('attachment.') && noteId) {
-          refreshNote(noteId).catch(logRefreshError)
-        } else if (event.type === 'note.updated' && event.data.refresh !== 'list') {
-          refreshNote(event.data.note.id).catch(logRefreshError)
-        } else {
-          refreshLoadedNotes().catch(logRefreshError)
-        }
+        refreshForEvent(event).catch((error) => console.warn('[realtime] Failed to refresh notes:', error))
       },
     })
   }

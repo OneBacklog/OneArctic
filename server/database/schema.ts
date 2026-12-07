@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { sqliteTable, text, integer, real, index, uniqueIndex, check } from 'drizzle-orm/sqlite-core'
-import { CONSTRAINTS } from '../../shared/utils/constants'
+import { CONSTRAINTS, NOTE_TYPES } from '../../shared/utils/constants'
 
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -9,7 +9,7 @@ export const settings = sqliteTable('settings', {
 
 export const notes = sqliteTable('notes', {
   id: text('id').primaryKey(),
-  type: text('type', { enum: ['text', 'checklist'] }).notNull().default('text'),
+  type: text('type', { enum: NOTE_TYPES }).notNull().default('text'),
   title: text('title').notNull().default(''),
   content: text('content').notNull().default(''),
   isArchived: integer('is_archived', { mode: 'boolean' }).notNull().default(false),

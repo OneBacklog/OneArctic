@@ -1,9 +1,8 @@
-import { getDb, schema } from '../../utils/db'
-import { eq } from 'drizzle-orm'
 import { loginSchema } from '#shared/schemas/auth'
 import { setAuthCookie } from '../../utils/auth'
 import { verifyOtp } from '../../utils/otp'
 import { getLoginWait, recordLoginFailure, recordLoginSuccess } from '../../utils/loginThrottle'
+import { getSetting } from '../../utils/settingsSvc'
 import { readBodyAs } from '../../utils/validation'
 
 function tooManyAttempts(secondsLeft: number) {
@@ -18,12 +17,12 @@ export default defineEventHandler(async (event) => {
 
   const { code } = await readBodyAs(event, loginSchema)
 
-  const row = await getDb().select().from(schema.settings).where(eq(schema.settings.key, 'totp_secret')).get()
-  if (!row) {
+  const secret = getSetting('totp_secret')
+  if (secret === undefined) {
     throw createError({ statusCode: 404, message: 'OTP Not Configured' })
   }
 
-  if (!(await verifyOtp(code, row.value))) {
+  if (!(await verifyOtp(code, secret))) {
     const { wait: nextWait, attemptsLeft } = recordLoginFailure(clientKey)
     if (nextWait > 0) throw tooManyAttempts(nextWait)
     throw createError({ statusCode: 401, message: 'Invalid OTP', data: { attemptsLeft } })

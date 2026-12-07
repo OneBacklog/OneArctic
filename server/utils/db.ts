@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { schema } from '../database/schema'
+import { requireEnv } from './env'
 
 export { schema }
 export type { NoteRow, LabelRow, ChecklistItemRow, AttachmentRow } from '../database/schema'
@@ -15,10 +16,7 @@ let _db: ReturnType<typeof drizzle<typeof schema>> | null = null
 export function getDb() {
   if (_db) return _db
 
-  const dbPath = process.env.DATABASE_PATH
-  if (!dbPath) {
-    throw new Error('DATABASE_PATH environment variable is required.')
-  }
+  const dbPath = requireEnv('DATABASE_PATH')
   mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 })
 
   const sqlite = new Database(dbPath)

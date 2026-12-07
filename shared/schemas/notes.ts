@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CONSTRAINTS } from '../utils/constants'
+import { CONSTRAINTS, NOTE_TYPES, SEARCH_CONTEXTS } from '../utils/constants'
 
 const title = z
   .string({ error: 'Title Must Be Text' })
@@ -8,7 +8,7 @@ const title = z
 
 const content = z
   .string({ error: 'Content Must Be Text' })
-  .max(CONSTRAINTS.CONTENT_MAX_LENGTH, 'Content Must Be 10,000 Characters or Less')
+  .max(CONSTRAINTS.CONTENT_MAX_LENGTH, `Content Must Be ${CONSTRAINTS.CONTENT_MAX_LENGTH.toLocaleString('en-US')} Characters or Less`)
 
 export const checklistItemInputSchema = z.object({
   id: z.string().min(1).optional(),
@@ -24,7 +24,7 @@ const checklistItems = z
 
 const labelIds = z.array(z.string(), { error: 'Invalid Labels' })
 
-const noteType = z.enum(['text', 'checklist'], { error: 'Invalid Note Type' })
+const noteType = z.enum(NOTE_TYPES, { error: 'Invalid Note Type' })
 
 export const noteCreateSchema = z.object({
   type: noteType.default('text'),
@@ -55,7 +55,7 @@ export const notesListQuerySchema = z.object({
 
 export const searchQuerySchema = z.object({
   q: z.string().catch(''),
-  context: z.enum(['notes', 'archive', 'trash']).catch('notes'),
+  context: z.enum(SEARCH_CONTEXTS).catch('notes'),
   labelId: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).catch(CONSTRAINTS.PAGINATION_LIMIT),
   page,

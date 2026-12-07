@@ -46,7 +46,7 @@
         </div>
 
         <div v-if="uploading" class="flex items-center gap-2 text-xs text-nord-frost" role="status">
-          <div class="w-3 h-3 border border-nord-frost border-t-transparent rounded-full animate-spin flex-shrink-0" />
+          <UiSpinner />
           Uploading...
         </div>
 
@@ -56,23 +56,16 @@
       </div>
     </div>
 
-    <NoteStatusActions
-      v-if="status"
-      :status="status"
-      class="absolute bottom-2 left-2"
-      @restore="status === 'archived' ? $emit('unarchive', note) : $emit('restore', note)"
-      @trash="$emit('trash', note)"
-      @delete="$emit('delete', note)"
-    />
+    <NoteStatusActions v-if="status" :note="note" :status="status" class="absolute bottom-2 left-2" />
 
     <template v-if="!status">
       <NoteContextMenu
         ref="contextMenu"
         :note="note"
-        @add-file="fileInputRef?.click()"
+        @add-file="openFilePicker"
         @label="showLabelPicker = true"
-        @archive="$emit('archive', note)"
-        @trash="$emit('trash', note)"
+        @archive="archiveNote(note.id)"
+        @trash="trashNote(note.id)"
       />
 
       <!-- Hidden file input for context menu uploads -->
@@ -89,29 +82,21 @@
 </template>
 
 <script setup lang="ts">
-import type { Note } from '#shared/types/notes'
+import type { Note, NoteStatus } from '#shared/types/notes'
 
 const props = defineProps<{
   note: Note
   /** Archived and trashed notes show restore/delete actions instead of the toolbar */
-  status?: 'archived' | 'trashed'
+  status?: NoteStatus
 }>()
 
-defineEmits<{
-  open: [note: Note]
-  archive: [note: Note]
-  unarchive: [note: Note]
-  trash: [note: Note]
-  restore: [note: Note]
-  delete: [note: Note]
-}>()
+defineEmits<{ open: [note: Note] }>()
 
 const CHECKLIST_PREVIEW_LIMIT = 5
 const FILE_PREVIEW_LIMIT = 5
 
 const { deleteAttachment, uploadAttachment } = useNoteAttachments()
-const { updateNote } = useNoteMutations()
-const { validate: validateFiles } = useFileValidation()
+const { updateNote, archiveNote, trashNote } = useNoteMutations()
 const { isUploading } = useNoteUploadState()
 const deleteAtt = (attId: string) => deleteAttachment(props.note.id, attId)
 
@@ -121,18 +106,13 @@ const hiddenFileCount = computed(() => Math.max(0, fileAttachments.value.length 
 const uploading = computed(() => isUploading(props.note.id))
 
 const contextMenu = ref<{ open: (event: MouseEvent) => void }>()
-const fileInputRef = ref<HTMLInputElement>()
+const { fileInputRef, openFilePicker, onFilesSelected } = useFilePicker((files) => {
+  void uploadAttachment(props.note.id, files)
+})
 const showLabelPicker = ref(false)
 
 const onContextMenu = (e: MouseEvent) => {
   if (!props.status) contextMenu.value?.open(e)
-}
-
-const onFilesSelected = async (e: Event) => {
-  const input = e.target as HTMLInputElement
-  const files = validateFiles(Array.from(input.files || []))
-  input.value = ''
-  if (files.length) await uploadAttachment(props.note.id, files)
 }
 
 const onLabelUpdate = async (ids: string[]) => {

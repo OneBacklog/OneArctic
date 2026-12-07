@@ -15,11 +15,7 @@ export default defineEventHandler(async (event) => {
   if (!path.startsWith('/api/')) return
 
   const cookie = getCookie(event, AUTH_COOKIE)
-  if (!cookie) {
-    throw createError({ statusCode: 401, message: 'Unauthorized' })
-  }
-
-  const payload = await verifyToken(cookie)
+  const payload = cookie ? await verifyToken(cookie) : null
   if (!payload) {
     throw createError({ statusCode: 401, message: 'Unauthorized' })
   }

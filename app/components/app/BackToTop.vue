@@ -29,8 +29,7 @@ const onScroll = () => {
   showButton.value = window.scrollY > THRESHOLD
 }
 
-onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
-onUnmounted(() => window.removeEventListener('scroll', onScroll))
+useWindowEvent('scroll', onScroll, { passive: true })
 
 const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 </script>

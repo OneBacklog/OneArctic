@@ -1,15 +1,6 @@
 <template>
   <div class="flex items-center gap-1 flex-wrap" role="toolbar" aria-label="Note actions">
-    <button
-      v-if="canCopyNote(copySource ?? note)"
-      type="button"
-      class="toolbar-btn"
-      title="Copy to Clipboard"
-      aria-label="Copy to Clipboard"
-      @click.stop="copyNoteContent(copySource ?? note)"
-    >
-      <UiIcon name="clipboard" class="w-5 h-5" />
-    </button>
+    <NoteCopyButton :source="copySource ?? note" />
 
     <button
       type="button"
@@ -66,7 +57,8 @@
 </template>
 
 <script setup lang="ts">
-import type { ChecklistItem, Note, NoteType } from '#shared/types/notes'
+import type { Note } from '#shared/types/notes'
+import type { CopyableNote } from '~/composables/useClipboard'
 
 defineProps<{
   note?: Note
@@ -74,7 +66,7 @@ defineProps<{
   showArchive?: boolean
   showTrash?: boolean
   /** Unsaved editor content to copy instead of the saved note */
-  copySource?: { type: NoteType; content: string; checklistItems: ChecklistItem[] }
+  copySource?: CopyableNote
 }>()
 
 defineEmits<{
@@ -85,5 +77,4 @@ defineEmits<{
 }>()
 
 const showLabelPicker = ref(false)
-const { canCopyNote, copyNoteContent } = useClipboard()
 </script>

@@ -12,11 +12,6 @@
           :note="note"
           :status="status"
           @open="$emit('open', $event)"
-          @archive="$emit('archive', $event)"
-          @unarchive="$emit('unarchive', $event)"
-          @trash="$emit('trash', $event)"
-          @restore="$emit('restore', $event)"
-          @delete="$emit('delete', $event)"
         />
       </div>
     </div>
@@ -37,22 +32,15 @@
 </template>
 
 <script setup lang="ts">
-import type { Note } from '#shared/types/notes'
+import type { Note, NoteStatus } from '#shared/types/notes'
 
 const props = defineProps<{
   notes: Note[]
-  status?: 'archived' | 'trashed'
+  status?: NoteStatus
   emptyMessage?: string
 }>()
 
-defineEmits<{
-  open: [note: Note]
-  archive: [note: Note]
-  unarchive: [note: Note]
-  trash: [note: Note]
-  restore: [note: Note]
-  delete: [note: Note]
-}>()
+defineEmits<{ open: [note: Note] }>()
 
 const gridRef = ref<HTMLElement | null>(null)
 const colCount = ref(1)

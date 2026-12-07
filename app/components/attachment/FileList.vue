@@ -1,7 +1,7 @@
 <template>
   <ul class="mt-2 space-y-1" aria-label="Attachments">
     <li
-      v-for="(att, idx) in displayAttachments"
+      v-for="(att, idx) in localAttachments"
       :key="att.id"
       class="flex items-center gap-2 group h-6 rounded-lg"
       :class="dragOverIdx === idx ? 'bg-nord-aurora/10' : ''"
@@ -32,7 +32,7 @@
       </template>
       <a
         v-else
-        :href="`/api/files/${att.id}?download=1`"
+        :href="fileUrl(att.id, 'download')"
         target="_blank"
         rel="noopener noreferrer"
         class="flex-1 text-sm text-nord-slate dark:text-nord-ice truncate hover:underline"
@@ -76,13 +76,13 @@
     </li>
 
     <li
-      v-for="(file, idx) in displayUploads"
+      v-for="(file, idx) in uploadingFiles ?? []"
       :key="`upload-${idx}-${file.name}-${file.lastModified}`"
       class="flex items-center gap-2 h-6 rounded-lg"
       role="status"
     >
       <div v-if="isSortable" class="w-4 h-4 flex-shrink-0" />
-      <div class="w-4 h-4 border border-nord-frost border-t-transparent rounded-full animate-spin flex-shrink-0" />
+      <UiSpinner size="md" />
       <span class="flex-1 text-sm text-nord-slate dark:text-nord-ice truncate">
         <span class="sr-only">Uploading </span>{{ file.name }}
       </span>
@@ -107,10 +107,9 @@ const renameValue = ref('')
 const renameInputRefs = ref<Record<string, HTMLInputElement | null>>({})
 const { show: showSnackbar } = useSnackbar()
 const { renameAttachment, reorderAttachments } = useNoteAttachments()
+// Local copy so a drag shows the new order immediately, before the server confirms it
 const localAttachments = ref<Attachment[]>([])
 const isSortable = computed(() => Boolean(props.deletable && props.noteId))
-const displayAttachments = computed(() => localAttachments.value)
-const displayUploads = computed(() => props.uploadingFiles ?? [])
 watch(
   () => props.attachments,
   (next) => { localAttachments.value = [...next] },
@@ -130,7 +129,7 @@ const { dragOverIdx, onDragStart, onDragOver, onDrop, onDragEnd, startTouchDrag 
 
 const openAttachment = (att: Attachment) => {
   showSnackbar('Download Starting...')
-  downloadFile(`/api/files/${att.id}?download=1`, att.filename)
+  downloadFile(fileUrl(att.id, 'download'), att.filename)
 }
 
 const startRename = async (att: Attachment) => {

@@ -1,9 +1,12 @@
 import type { Note } from '#shared/types/notes'
 
+/** The parts of a note (or an unsaved draft) that can be copied as text. */
+export type CopyableNote = Pick<Note, 'type' | 'content' | 'checklistItems'>
+
 export const useClipboard = () => {
   const { show: showSnackbar } = useSnackbar()
 
-  const getCopyableNoteText = (note?: Pick<Note, 'type' | 'content' | 'checklistItems'>) => {
+  const getCopyableNoteText = (note?: CopyableNote) => {
     if (!note) return null
 
     if (note.type === 'text') {
@@ -32,10 +35,10 @@ export const useClipboard = () => {
     }
   }
 
-  const canCopyNote = (note?: Pick<Note, 'type' | 'content' | 'checklistItems'>) =>
+  const canCopyNote = (note?: CopyableNote) =>
     getCopyableNoteText(note) !== null
 
-  const copyNoteContent = async (note?: Pick<Note, 'type' | 'content' | 'checklistItems'>) => {
+  const copyNoteContent = async (note?: CopyableNote) => {
     const text = getCopyableNoteText(note)
     if (!text) return false
     return copyText(text)

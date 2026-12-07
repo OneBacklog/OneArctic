@@ -75,27 +75,16 @@ const code = ref('')
 const error = ref('')
 const loading = ref(false)
 const shake = ref(false)
-const cooldown = ref(0)
 const attemptsLeft = ref<number | null>(null)
 const pinInputRef = ref<{ focus: () => void }>()
 
-let cooldownTimer: ReturnType<typeof setInterval> | null = null
-
-onUnmounted(() => { if (cooldownTimer) clearInterval(cooldownTimer) })
+const { secondsLeft: cooldown, start: startCountdown } = useCountdown(() => {
+  nextTick(() => pinInputRef.value?.focus())
+})
 
 const startCooldown = (seconds: number) => {
-  cooldown.value = seconds
   attemptsLeft.value = null
-  if (cooldownTimer) clearInterval(cooldownTimer)
-  cooldownTimer = setInterval(() => {
-    cooldown.value--
-    if (cooldown.value <= 0) {
-      cooldown.value = 0
-      clearInterval(cooldownTimer!)
-      cooldownTimer = null
-      nextTick(() => pinInputRef.value?.focus())
-    }
-  }, 1000)
+  startCountdown(seconds)
 }
 
 const onInput = async () => {

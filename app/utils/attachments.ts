@@ -11,3 +11,9 @@ export function splitAttachments(source: MaybeRefOrGetter<Attachment[]>) {
     files: computed(() => att.value.filter((a) => !isImageAttachment(a))),
   }
 }
+
+/** URL of an attachment's file: the original, its thumbnail, or a forced download. */
+export function fileUrl(id: string, variant?: 'thumb' | 'download'): string {
+  const query = variant === 'thumb' ? '?thumb=true' : variant === 'download' ? '?download=1' : ''
+  return `/api/files/${id}${query}`
+}

@@ -15,7 +15,14 @@ export const useLabels = (options: { realtime?: boolean } = {}) => {
   // useState ensures SSR state is serialized in the Nuxt payload and
   // transferred to the client, preventing hydration mismatches.
   const labels = useState<Label[]>('labels', () => [])
+  const notes = useState<Note[]>('notes')
   const apiFetch = useNuxtApp().$api
+
+  /** Rewrite the labels on already-loaded notes so the UI updates immediately. */
+  const patchLoadedNoteLabels = (patch: (noteLabels: Label[]) => Label[]) => {
+    if (!notes.value) return
+    notes.value = notes.value.map((note) => ({ ...note, labels: patch(note.labels) }))
+  }
 
   const fetchLabels = async () => {
     labels.value = await apiFetch<Label[]>('/api/labels')
@@ -53,48 +60,33 @@ export const useLabels = (options: { realtime?: boolean } = {}) => {
     if (!label) return undefined
     const idx = labels.value.findIndex((l) => l.id === id)
     if (idx !== -1) labels.value[idx] = label
-    const notes = useState<Note[]>('notes')
-    if (notes.value) {
-      notes.value = notes.value.map((note) => ({
-        ...note,
-        labels: note.labels.map((l) => (l.id === id ? { ...l, name: label.name } : l)),
-      }))
-    }
+    patchLoadedNoteLabels((noteLabels) => noteLabels.map((l) => (l.id === id ? { ...l, name: label.name } : l)))
     return label
   }
 
   const deleteLabel = async (id: string) => {
-    const ok = await withErrorSnackbar('Failed to Delete Label', async () => {
-      await runLocalLabelMutation(`label.deleted:${id}`, () => apiFetch(labelUrl(id), { method: 'DELETE' }))
-      return true
-    })
+    const ok = await tryAction('Failed to Delete Label', () =>
+      runLocalLabelMutation(`label.deleted:${id}`, () => apiFetch(labelUrl(id), { method: 'DELETE' }))
+    )
     if (!ok) return false
     labels.value = labels.value.filter((l) => l.id !== id)
-    // Remove label from all notes in-memory so UI updates immediately
-    const notes = useState<Note[]>('notes')
-    if (notes.value) {
-      notes.value = notes.value.map((note) => ({
-        ...note,
-        labels: note.labels.filter((l) => l.id !== id),
-      }))
-    }
+    patchLoadedNoteLabels((noteLabels) => noteLabels.filter((l) => l.id !== id))
     return true
   }
 
   const reorderLabels = async (ordered: Label[]) => {
     const previous = labels.value
     labels.value = ordered
-    const ok = await withErrorSnackbar('Failed to Reorder Labels', async () => {
-      await runLocalLabelMutation('label.reordered', () =>
+    const ok = await tryAction('Failed to Reorder Labels', () =>
+      runLocalLabelMutation('label.reordered', () =>
         apiFetch('/api/labels/reorder', {
           method: 'PUT',
           body: { order: ordered.map((l, i) => ({ id: l.id, position: i })) },
         })
       )
-      return true
-    })
+    )
     if (!ok) labels.value = previous
-    return Boolean(ok)
+    return ok
   }
 
   return {

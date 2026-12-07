@@ -18,3 +18,14 @@ export const CONSTRAINTS = {
   /** Number of notes per page */
   PAGINATION_LIMIT: 20,
 } as const
+
+export const NOTE_TYPES = ['text', 'checklist'] as const
+
+/** The list a search runs against. */
+export const SEARCH_CONTEXTS = ['notes', 'archive', 'trash'] as const
+
+/** Error messages shown by both the client-side checks and the API. */
+export const MESSAGES = {
+  FILE_TOO_LARGE: `File is Too Large (Max. ${CONSTRAINTS.FILE_MAX_SIZE / (1024 * 1024)}MB)`,
+  FILENAME_TOO_LONG: `Filename Must Be ${CONSTRAINTS.FILENAME_MAX_LENGTH} Characters or Less`,
+} as const

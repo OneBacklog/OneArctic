@@ -21,7 +21,17 @@ export function linkLabelsToNote(db: DbExecutor, noteId: string, labelIds: strin
   db.insert(schema.noteLabels).values(labelIds.map((labelId) => ({ noteId, labelId }))).run()
 }
 
-export function replaceNoteLabels(db: DbExecutor, noteId: string, labelIds: string[]) {
+/** Replace a note's labels. Returns whether the set of labels actually changed. */
+export function replaceNoteLabels(db: DbExecutor, noteId: string, labelIds: string[]): boolean {
+  const current = db
+    .select({ labelId: schema.noteLabels.labelId })
+    .from(schema.noteLabels)
+    .where(eq(schema.noteLabels.noteId, noteId))
+    .all()
+    .map((link) => link.labelId)
+
   db.delete(schema.noteLabels).where(eq(schema.noteLabels.noteId, noteId)).run()
   linkLabelsToNote(db, noteId, labelIds)
+
+  return current.length !== labelIds.length || current.some((labelId) => !labelIds.includes(labelId))
 }
