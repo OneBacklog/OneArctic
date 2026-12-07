@@ -4,27 +4,7 @@
     panel-class="bg-nord-mist dark:bg-nord-obsidian rounded-2xl shadow-2xl w-full max-w-sm p-4"
     @close="onEscape"
   >
-    <form class="flex flex-col gap-1 mb-4" @submit.prevent="addLabel">
-      <div class="flex gap-2">
-        <label :for="newLabelId" class="sr-only">New Label</label>
-        <input
-          :id="newLabelId"
-          v-model="newName"
-          type="text"
-          :maxlength="MAX_LABEL_LENGTH"
-          placeholder="New Label"
-          class="flex-1 min-w-0 bg-nord-ice dark:bg-nord-graphite rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-nord-aurora text-nord-storm dark:text-nord-snow placeholder-nord-slate dark:placeholder-nord-frost"
-          data-autofocus
-        >
-        <button
-          type="submit"
-          :disabled="!newName.trim()"
-          class="px-3 py-2 bg-nord-blue text-white rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-nord-frost transition-colors"
-        >
-          Add
-        </button>
-      </div>
-    </form>
+    <LabelCreateForm class="gap-2 mb-4" autofocus />
 
     <!-- Labels list (draggable) -->
     <ul class="space-y-1 max-h-72 overflow-y-auto" aria-label="Labels">
@@ -49,12 +29,12 @@
         />
 
         <template v-if="editingId === label.id">
-          <label :for="`${newLabelId}-edit`" class="sr-only">Label Name</label>
+          <label :for="editInputId" class="sr-only">Label Name</label>
           <input
-            :id="`${newLabelId}-edit`"
+            :id="editInputId"
             ref="editInput"
             v-model="editName"
-            :maxlength="MAX_LABEL_LENGTH"
+            :maxlength="CONSTRAINTS.LABEL_MAX_LENGTH"
             class="flex-1 min-w-0 bg-nord-ice dark:bg-nord-graphite rounded-lg px-3 py-1 text-sm outline-none text-nord-storm dark:text-nord-snow"
             @keydown.enter="saveEdit(label.id)"
             @keydown.escape.prevent="editingId = null"
@@ -110,26 +90,18 @@ import type { Label } from '#shared/types/notes'
 
 const emit = defineEmits<{ close: [] }>()
 
-const { labels, createLabel, renameLabel, deleteLabel, reorderLabels } = useLabels()
+const { labels, renameLabel, deleteLabel, reorderLabels } = useLabels()
 
-const MAX_LABEL_LENGTH = CONSTRAINTS.LABEL_MAX_LENGTH
-const newLabelId = useId()
+const editInputId = useId()
 
 // Local mutable copy for drag reordering
 const localLabels = ref<Label[]>([...labels.value])
 watch(labels, (v) => { localLabels.value = [...v] }, { deep: true })
 
-const newName = ref('')
 const editingId = ref<string | null>(null)
 const editName = ref('')
 const editInput = ref<HTMLInputElement[]>()
 const deletingLabel = ref<Label | null>(null)
-
-const addLabel = async () => {
-  const name = newName.value.trim()
-  if (!name) return
-  if (await createLabel(name)) newName.value = ''
-}
 
 const startEdit = async (label: Label) => {
   editingId.value = label.id

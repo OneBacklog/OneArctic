@@ -14,25 +14,8 @@
       data-autofocus
     >
 
-    <!-- Create new label -->
-    <form class="flex gap-1.5 mb-2" @submit.prevent="addLabel">
-      <label :for="newLabelId" class="sr-only">New Label</label>
-      <input
-        :id="newLabelId"
-        v-model="newName"
-        type="text"
-        placeholder="New Label"
-        :maxlength="CONSTRAINTS.LABEL_MAX_LENGTH"
-        class="flex-1 min-w-0 bg-nord-ice dark:bg-nord-graphite rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-nord-aurora text-nord-storm dark:text-nord-snow placeholder-nord-slate dark:placeholder-nord-frost"
-      >
-      <button
-        type="submit"
-        :disabled="!newName.trim()"
-        class="px-3 py-2 bg-nord-blue text-white rounded-lg text-sm font-medium disabled:opacity-40 hover:bg-nord-frost transition-colors"
-      >
-        Add
-      </button>
-    </form>
+    <!-- A newly created label is selected straight away -->
+    <LabelCreateForm class="gap-1.5 mb-2" @created="(label) => select([...localSelected, label.id])" />
 
     <div class="space-y-1 max-h-56 overflow-y-auto">
       <button
@@ -68,32 +51,23 @@
 const props = defineProps<{ selectedIds: string[] }>()
 const emit = defineEmits<{ update: [ids: string[]]; close: [] }>()
 
-const { labels, createLabel } = useLabels()
+const { labels } = useLabels()
 const searchId = useId()
-const newLabelId = useId()
 const search = ref('')
-const newName = ref('')
 const localSelected = ref([...props.selectedIds])
 
 const filteredLabels = computed(() =>
   labels.value.filter((l) => l.name.toLowerCase().includes(search.value.toLowerCase()))
 )
 
-const toggle = (id: string) => {
-  localSelected.value = localSelected.value.includes(id)
-    ? localSelected.value.filter((i) => i !== id)
-    : [...localSelected.value, id]
-  emit('update', localSelected.value)
+const select = (ids: string[]) => {
+  localSelected.value = ids
+  emit('update', ids)
 }
 
-const addLabel = async () => {
-  const name = newName.value.trim()
-  if (!name) return
-  const created = await createLabel(name)
-  if (!created) return
-  newName.value = ''
-  // Auto-select the newly created label
-  localSelected.value = [...localSelected.value, created.id]
-  emit('update', localSelected.value)
+const toggle = (id: string) => {
+  select(localSelected.value.includes(id)
+    ? localSelected.value.filter((i) => i !== id)
+    : [...localSelected.value, id])
 }
 </script>
