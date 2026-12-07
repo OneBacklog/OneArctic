@@ -1,6 +1,10 @@
 // API contract shared by the server responses and the client.
+import type { NOTE_TYPES, SEARCH_CONTEXTS } from '../utils/constants'
 
-export type NoteType = 'text' | 'checklist'
+export type NoteType = (typeof NOTE_TYPES)[number]
+export type SearchContext = (typeof SEARCH_CONTEXTS)[number]
+/** Archived and trashed notes are read-only and offer restore/delete instead of editing. */
+export type NoteStatus = 'archived' | 'trashed'
 
 export interface ChecklistItem {
   id?: string

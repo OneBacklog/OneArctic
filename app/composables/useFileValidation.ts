@@ -1,14 +1,11 @@
-const MAX_FILE_SIZE = CONSTRAINTS.FILE_MAX_SIZE
-
 export const useFileValidation = () => {
   const { show: showSnackbar } = useSnackbar()
 
+  /** Drop files over the upload limit, telling the user when any were dropped. */
   const validate = (files: File[]): File[] => {
-    const oversized = files.filter(f => f.size > MAX_FILE_SIZE)
-    if (oversized.length > 0) {
-      showSnackbar('File is Too Large (Max. 100MB)', 'error')
-    }
-    return files.filter(f => f.size <= MAX_FILE_SIZE)
+    const accepted = files.filter((f) => f.size <= CONSTRAINTS.FILE_MAX_SIZE)
+    if (accepted.length < files.length) showSnackbar(MESSAGES.FILE_TOO_LARGE, 'error')
+    return accepted
   }
 
   return { validate }
