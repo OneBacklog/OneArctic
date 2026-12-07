@@ -1,3 +1,5 @@
+import { CONSTRAINTS, MESSAGES } from '#shared/utils/constants'
+
 /**
  * Sanitize an uploaded filename: strip path components and restrict to safe characters.
  * Spaces are replaced with `-`; unsafe symbols are removed.
@@ -18,4 +20,13 @@ export function sanitizeFilename(filename: string): string {
   const safeName = cleanName || Math.random().toString(36).slice(2, 10)
 
   return safeName + ext
+}
+
+/** Sanitize a filename for storage and reject it with a 400 when the result is too long. */
+export function toSafeFilename(filename: string): string {
+  const safeName = sanitizeFilename(filename)
+  if (safeName.length > CONSTRAINTS.FILENAME_MAX_LENGTH) {
+    throw createError({ statusCode: 400, message: MESSAGES.FILENAME_TOO_LONG })
+  }
+  return safeName
 }
