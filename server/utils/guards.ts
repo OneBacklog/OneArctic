@@ -27,3 +27,15 @@ export async function requireAttachment(event: H3Event) {
   if (!att || att.noteId !== id) throw createError({ statusCode: 404, message: 'Attachment Not Found' })
   return att
 }
+
+/** Throw 409 when another label (other than `exceptId`) already uses `name`. */
+export async function assertLabelNameAvailable(name: string, exceptId?: string) {
+  const existing = await getDb()
+    .select({ id: schema.labels.id })
+    .from(schema.labels)
+    .where(eq(schema.labels.name, name))
+    .get()
+  if (existing && existing.id !== exceptId) {
+    throw createError({ statusCode: 409, message: 'Label Already Exists' })
+  }
+}
