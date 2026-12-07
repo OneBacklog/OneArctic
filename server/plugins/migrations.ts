@@ -1,9 +1,9 @@
-import { eq } from 'drizzle-orm'
-import { getDb, runMigrations, schema } from '../utils/db'
+import { runMigrations } from '../utils/db'
 import { ensureNotesIndex } from '../utils/searchSvc'
 import { reindexAllNotes } from '../utils/notesSvc'
 import { getJwtSecret } from '../utils/auth'
 import { logger } from '../utils/logger'
+import { getSetting, setSetting } from '../utils/settingsSvc'
 
 /** Bump when the shape or scope of indexed documents changes to trigger a full reindex on startup. */
 const SEARCH_INDEX_VERSION = '2'
@@ -25,18 +25,13 @@ export default defineNitroPlugin(async () => {
     return
   }
 
-  const db = getDb()
-  const stored = db.select().from(schema.settings).where(eq(schema.settings.key, SEARCH_INDEX_VERSION_KEY)).get()
   // SEARCH_REINDEX=true forces a full rebuild, e.g. after deleting data/meili
   const forced = process.env.SEARCH_REINDEX === 'true'
-  if (stored?.value === SEARCH_INDEX_VERSION && !forced) return
+  if (getSetting(SEARCH_INDEX_VERSION_KEY) === SEARCH_INDEX_VERSION && !forced) return
 
   try {
     const count = await reindexAllNotes()
-    db.insert(schema.settings)
-      .values({ key: SEARCH_INDEX_VERSION_KEY, value: SEARCH_INDEX_VERSION })
-      .onConflictDoUpdate({ target: schema.settings.key, set: { value: SEARCH_INDEX_VERSION } })
-      .run()
+    setSetting(SEARCH_INDEX_VERSION_KEY, SEARCH_INDEX_VERSION)
     logger.search.success(`Reindexed ${count} notes`)
   } catch (e) {
     logger.search.warn('Reindex failed, will retry on next startup:', e instanceof Error ? e.message : e)
